@@ -59,7 +59,8 @@
 
   <!-- 오늘 출결 -->
   <section class="wrap" id="tab-today">
-    <div class="stats">
+    <div class="stats four">
+      <div class="stat"><span class="muted" id="cAllLabel">이번달 수강</span><b id="cAll">0</b></div>
       <div class="stat in"><span class="muted">수업 중</span><b id="cIn">0</b></div>
       <div class="stat out"><span class="muted">하원</span><b id="cOut">0</b></div>
       <div class="stat none"><span class="muted">미등원</span><b id="cNone">0</b></div>
@@ -100,15 +101,22 @@
         <input id="nClass" placeholder="반 (예: 초5 수학)">
         <input id="nPhone" placeholder="학부모 연락처" inputmode="tel">
         <input id="nMemo" placeholder="메모">
+        <select id="nStart" aria-label="수강 시작 월"></select>
         <button type="submit">등록</button>
       </form>
     </div>
     <div class="panel">
-      <h2>학생 목록 <span class="muted" id="stuCount"></span></h2>
+      <h2>학생 목록</h2>
+      <div class="segs" id="stuSegs"></div>
       <div style="overflow-x:auto"><table>
-        <thead><tr><th>이름</th><th>반</th><th>연락처</th><th>학부모 안내</th><th></th></tr></thead>
+        <thead><tr><th>이름</th><th>반</th><th>수강이력</th><th>연락처</th><th>학부모 안내</th><th></th></tr></thead>
         <tbody id="stuBody"></tbody>
       </table></div>
+    </div>
+    <div class="panel">
+      <h2>월별 수강 현황</h2>
+      <div class="toolbar"><select id="monthSel" aria-label="월 선택"></select></div>
+      <div id="monthBody"></div>
     </div>
   </section>
 </div>
