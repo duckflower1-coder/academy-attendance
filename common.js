@@ -25,6 +25,13 @@ function dateKo(ymd) {
   const w = "일월화수목금토"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${m}월 ${d}일 (${w})`;
 }
+// 월 계산 ("YYYY-MM" 문자열)
+function addMonth(ym, n) {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+function monthKo(ym) { return `${Number(ym.slice(5))}월`; }
+function monthYearKo(ym) { return `${ym.slice(0, 4)}년 ${monthKo(ym)}`; }
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
