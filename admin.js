@@ -12,7 +12,7 @@ $("#title").textContent = `${CFG.ACADEMY_NAME || "학원"} 출결관리`;
 $("#loginTitle").textContent = `${CFG.ACADEMY_NAME || "학원"} 출결관리`;
 
 function show(id) {
-  ["#loginView", "#resetView", "#setupView", "#appView"].forEach(v => $(v).classList.toggle("hidden", v !== id));
+  ["#loginView", "#resetView", "#setupView", "#gateView", "#appView"].forEach(v => $(v).classList.toggle("hidden", v !== id));
 }
 
 // ---------- 시작 ----------
@@ -34,8 +34,24 @@ function show(id) {
 
 $("#logoutBtn").onclick = () => sb.auth.signOut();
 
+function gate(st) {
+  const [h, p, b] = {
+    new: ["학원 출결 사용 신청", "출결은 관리자만 볼 수 있어요. 신청하면 전체 관리자가 확인하고 승인해요.", "신청하기"],
+    pending: ["승인을 기다리고 있어요", "전체 관리자가 승인하면 바로 쓸 수 있어요.", "다시 확인"],
+    rejected: ["지금은 쓸 수 없는 계정이에요", "전체 관리자에게 문의해 주세요.", "다시 확인"],
+    expired: ["사용 기간이 끝났어요", "전체 관리자가 기간을 늘리면 그대로 다시 쓸 수 있어요.", "다시 확인"],
+  }[st] || ["연결하지 못했어요", "인터넷 연결을 확인하고 다시 눌러 주세요.", "다시 시도"];
+  $("#gateBox").innerHTML = `<h1>${h}</h1><p class="muted">${p}</p><button id="gateGo">${b}</button><button class="ghost" id="gateOut">로그아웃</button>`;
+  $("#gateGo").onclick = () => startApp(st === "new");
+  $("#gateOut").onclick = () => sb.auth.signOut();
+  show("#gateView");
+}
 let started = false;
-async function startApp() {
+async function startApp(join) {
+  if (started) return show("#appView");
+  // 승인된 관리자만 들어와요. 처음 온 사람은 여기서 신청해요
+  const { data: my, error } = await sb.rpc("att_me", { p_join: join === true });
+  if (error || my.status !== "approved") return gate(error ? "error" : my.status);
   show("#appView");
   if (started) return; started = true;
   $("#recDate").value = curDate;

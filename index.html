@@ -16,13 +16,18 @@
   <div class="login">
     <h1 id="loginTitle">출결관리 로그인</h1>
     <div id="loginBox"></div>
-    <p class="muted" style="margin:0;text-align:center">버스 탑승시스템 관리자 계정으로 로그인하세요</p>
+    <p class="muted" style="margin:0;text-align:center">승인된 관리자만 쓸 수 있어요</p>
   </div>
 </div>
 
 <!-- 비밀번호 재설정 (메일 링크로 들어왔을 때) -->
 <div id="resetView" class="hidden">
   <div class="login"><div id="resetBox"></div></div>
+</div>
+
+<!-- 사용 신청·승인 대기 -->
+<div id="gateView" class="hidden">
+  <div class="login" id="gateBox"></div>
 </div>
 
 <!-- 설정 안내 -->
