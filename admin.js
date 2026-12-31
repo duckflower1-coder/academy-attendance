@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 let sb, students = [], logs = [], enrolls = [], curDate = todayKST();
 const HISTORY_START = "2027-01"; // 월별 수강이력을 쌓기 시작한 달 (supabase-monthly.sql 과 같아야 함)
-var inRecovery = false;
+var inRecovery = loginBox.recovering;
 
 const UNDO_MS = 5000; // 되돌리기 가능 시간 (이 시간 후 학부모 알림 발송)
 
@@ -18,24 +18,20 @@ function show(id) {
 // ---------- 시작 ----------
 (async function init() {
   if (!isConfigured()) return show("#setupView");
-  const recovering = /type=recovery/.test(location.hash);
   sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+  // 로그인 상자(loginbox.js)는 모든 사이트가 같아요
+  const box = { auth: async () => sb.auth, redirect: location.origin + "/", color: "#1d4ed8" };
+  if (!inRecovery) loginBox($("#loginBox"), { ...box, done: startApp });
+  else loginBox.newPassword($("#resetBox"), { ...box, done() { inRecovery = false; history.replaceState(null, "", location.pathname); toast("비밀번호를 변경했어요"); startApp(); } });
   sb.auth.onAuthStateChange((ev, s) => {
     if (ev === "SIGNED_OUT") show("#loginView");
     if (ev === "PASSWORD_RECOVERY") { inRecovery = true; show("#resetView"); }
   });
   const { data: { session } } = await sb.auth.getSession();
-  if (recovering || inRecovery) { inRecovery = true; return show("#resetView"); }
+  if (session && inRecovery) return show("#resetView");
   session ? startApp() : show("#loginView");
 })();
 
-$("#loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("#loginErr").textContent = "";
-  const { error } = await sb.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#pw").value });
-  if (error) { $("#loginErr").textContent = "로그인 실패: 이메일/비밀번호를 확인하세요."; return; }
-  startApp();
-});
 $("#logoutBtn").onclick = () => sb.auth.signOut();
 
 let started = false;
@@ -456,35 +452,12 @@ function editModal(s) {
   };
 }
 
-// ---------- 비밀번호 찾기 / 재설정 / 변경 ----------
-$("#forgotBtn").onclick = async () => {
-  const email = $("#email").value.trim();
-  if (!email) { $("#loginErr").textContent = "위 칸에 이메일을 먼저 입력한 뒤 눌러주세요."; return; }
-  $("#forgotBtn").disabled = true;
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-  $("#forgotBtn").disabled = false;
-  $("#loginErr").textContent = error ? "메일 발송 실패: " + error.message
-    : "비밀번호 재설정 메일을 보냈어요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요.";
-};
-
-$("#resetForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const p1 = $("#np1").value, p2 = $("#np2").value;
-  if (p1.length < 6) { $("#resetErr").textContent = "6자 이상 입력하세요."; return; }
-  if (p1 !== p2) { $("#resetErr").textContent = "두 비밀번호가 서로 달라요."; return; }
-  const { error } = await sb.auth.updateUser({ password: p1 });
-  if (error) { $("#resetErr").textContent = "변경 실패: " + error.message; return; }
-  inRecovery = false;
-  history.replaceState(null, "", location.pathname);
-  alert("비밀번호를 변경했어요.");
-  startApp();
-});
-
+// ---------- 비밀번호 변경 ----------
 $("#pwBtn").onclick = () => {
   openModal(`<h3>비밀번호 변경</h3>
     <div style="display:grid;gap:8px">
       <input type="password" id="cp0" placeholder="현재 비밀번호" autocomplete="current-password">
-      <input type="password" id="cp1" placeholder="새 비밀번호 (6자 이상)" autocomplete="new-password">
+      <input type="password" id="cp1" placeholder="새 비밀번호 (8자 이상)" autocomplete="new-password">
       <input type="password" id="cp2" placeholder="새 비밀번호 확인" autocomplete="new-password">
       <div class="err" id="cpErr"></div>
       <p class="muted" style="margin:0">버스 탑승시스템과 같은 계정이라 그쪽 비밀번호도 함께 바뀌어요.</p>
@@ -493,7 +466,7 @@ $("#pwBtn").onclick = () => {
   $("#cl").onclick = closeModal;
   $("#cpSave").onclick = async () => {
     const p0 = $("#cp0").value, p1 = $("#cp1").value, p2 = $("#cp2").value;
-    if (p1.length < 6) { $("#cpErr").textContent = "새 비밀번호는 6자 이상이어야 해요."; return; }
+    if (p1.length < 8) { $("#cpErr").textContent = "새 비밀번호는 8자 이상이어야 해요."; return; }
     if (p1 !== p2) { $("#cpErr").textContent = "새 비밀번호 두 칸이 서로 달라요."; return; }
     $("#cpSave").disabled = true;
     const { data: { user } } = await sb.auth.getUser();
